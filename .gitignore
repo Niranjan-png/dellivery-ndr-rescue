@@ -1,0 +1,13 @@
+.env
+.dev.vars
+node_modules/
+.venv/
+.venv-workers/
+python_modules/
+.wrangler/
+__pycache__/
+.pytest_cache/
+dist/
+*.db
+python_modules/
+src/vendor/

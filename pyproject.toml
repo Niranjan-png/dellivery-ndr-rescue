@@ -1,0 +1,14 @@
+[project]
+name = "dellivery-ndr-rescue"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["fastapi"]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+    "pytest",
+    "httpx",
+    "uvicorn>=0.58.0",
+]

@@ -1,0 +1,74 @@
+"""HTTP API. The same app runs on Cloudflare Workers (main.py) and on a normal server (local.py)."""
+from dataclasses import dataclass
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from . import http
+from .agent import Agent
+from .llm import Sarvam
+from .tms import BASE_URL, Tms, TmsRejected, TmsUnavailable
+
+
+@dataclass
+class Settings:
+    db: object
+    eval_enabled: bool = False
+    sarvam_key: str = ""
+    tms_url: str = BASE_URL
+    send: object = http.request  # replaced in tests
+
+
+class StartIn(BaseModel):
+    awb: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")  # it goes into a URL
+    tms_api_key: str = Field(min_length=1, max_length=200, pattern=r"^[\x21-\x7e]+$")
+
+
+class MessageIn(BaseModel):
+    text: str = Field(max_length=2000)
+
+
+def create_app(get_settings):
+    """get_settings(request) returns Settings: from the Workers env in production, or fixed values locally."""
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    def settings(request: Request) -> Settings:
+        return get_settings(request)
+
+    def eval_only(s: Settings = Depends(settings)) -> Settings:
+        if not s.eval_enabled:
+            raise HTTPException(404)
+        return s
+
+    def agent_for(s, key):
+        return Agent(s.db, Tms(key, s.db, s.tms_url, s.send), Sarvam(s.sarvam_key, s.db) if s.sarvam_key else None)
+
+    def out(texts):
+        return [{"text": t} for t in texts]
+
+    @app.get("/api/health")
+    async def health():
+        return {"ok": True}
+
+    @app.post("/api/eval/conversations")
+    async def eval_start(body: StartIn, s: Settings = Depends(eval_only)):
+        agent = agent_for(s, body.tms_api_key)
+        try:
+            ndr = await agent.tms.ndr(body.awb)
+            if not ndr:
+                raise HTTPException(404, "No NDR for this AWB")
+            c, texts = await agent.start(ndr, "eval")
+        except TmsRejected as e:
+            raise HTTPException(e.status if e.status in (401, 403, 404) else 400, f"TMS: {e.code}")
+        except TmsUnavailable:
+            raise HTTPException(503, "TMS is not responding")
+        return {"conversation_id": c["id"], "messages": out(texts)}
+
+    @app.post("/api/eval/conversations/{conv_id}/messages")
+    async def eval_message(conv_id: str, body: MessageIn, s: Settings = Depends(eval_only)):
+        c = await Agent(s.db, None).load(conv_id)
+        if not c or c["mode"] != "eval":
+            raise HTTPException(404, "No such conversation")
+        return {"messages": out(await agent_for(s, c["tms_key"]).handle(conv_id, body.text))}
+
+    return app
