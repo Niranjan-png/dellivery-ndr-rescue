@@ -24,6 +24,7 @@ class Settings:
     ops_password: str = ""    # empty: login is off
     remind_minutes: int = 60
     contact_limit: int = 200  # pilot size: how many shipments from the feed we contact
+    chat_seconds: float = 15   # longest a customer waits for the TMS; the rest is finished after the reply
     send: object = http.request  # replaced in tests
 
 
@@ -48,8 +49,8 @@ def create_app(get_settings):
             raise HTTPException(404)
         return s
 
-    def agent_for(s, key):
-        return Agent(s.db, Tms(key, s.db, s.tms_url, s.send), Sarvam(s.sarvam_key, s.db) if s.sarvam_key else None)
+    def agent_for(s, key, budget=None):
+        return Agent(s.db, Tms(key, s.db, s.tms_url, s.send, budget=budget), Sarvam(s.sarvam_key, s.db) if s.sarvam_key else None)
 
     def out(texts):
         return [{"text": t} for t in texts]
@@ -83,6 +84,7 @@ def create_app(get_settings):
 
     @app.post("/api/eval/conversations/{conv_id}/messages")
     async def eval_message(conv_id: str, body: MessageIn, s: Settings = Depends(eval_only)):
+        # No time budget here: the eval contract is to answer only after the TMS write is finished.
         c = await Agent(s.db, None).load(conv_id)
         if not c or c["mode"] != "eval":
             raise HTTPException(404, "No such conversation")

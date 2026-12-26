@@ -88,9 +88,12 @@ def add_routes(app, settings, agent_for):
         return await chat_view(s, await find(s, conv_id, ("live", "test")))
 
     @app.post("/api/chat/{conv_id}/messages")
-    async def chat_send(conv_id: str, body: TextIn, s=Depends(settings)):
+    async def chat_send(conv_id: str, body: TextIn, tasks: BackgroundTasks, s=Depends(settings)):
         c = await find(s, conv_id, ("live", "test"))
-        await (await agent_of(s, c)).handle(conv_id, body.text)
+        key = c["tms_key"] or await own_key(s)
+        await agent_for(s, key, s.chat_seconds).handle(conv_id, body.text)
+        # If the TMS was too slow, finish the change after this reply has been sent.
+        tasks.add_task(jobs.retry_writes, s, lambda k: agent_for(s, k), key, conv_id)
         return await chat_view(s, await find(s, conv_id))
 
     # --- Ops console ---

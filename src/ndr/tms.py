@@ -29,9 +29,17 @@ def tenant_id(key):
 
 
 class Tms:
-    def __init__(self, key, db, base=BASE_URL, send=http.request, sleep=asyncio.sleep):
+    def __init__(self, key, db, base=BASE_URL, send=http.request, sleep=asyncio.sleep, budget=None):
+        """budget: total seconds this client may spend, counted from its first call. None means no limit."""
+        self.budget, self.deadline = budget, None
         self.key, self.db, self.base, self.send, self.sleep = key, db, base, send, sleep
         self.tenant = tenant_id(key)
+
+    async def _pause(self, seconds):
+        """Waits, or gives up at once if the wait would go past the budget."""
+        if self.deadline and time.monotonic() + seconds > self.deadline:
+            raise TmsUnavailable(f"a wait of {seconds:.0f}s does not fit the time budget")
+        await self.sleep(seconds)
 
     async def _wait_for_slot(self):
         """Rate limit shared by all requests using this key, because it lives in the database."""
@@ -48,18 +56,23 @@ class Tms:
                 return
             rows = await self.db.all(
                 "SELECT MIN(at) AS at FROM tms_calls WHERE tenant = ? AND at > ?", self.tenant, t - WINDOW)
-            await self.sleep(max(0.2, (rows[0]["at"] or t) + WINDOW - t + 0.05))
+            await self._pause(max(0.2, (rows[0]["at"] or t) + WINDOW - t + 0.05))
 
     async def call(self, method, path, body=None, idem_key=None):
         headers = {"Authorization": f"Bearer {self.key}"}
         if idem_key:
             headers["Idempotency-Key"] = idem_key  # the SAME key on every retry
         last = ""
+        if self.budget and not self.deadline:
+            self.deadline = time.monotonic() + self.budget
         for attempt in range(ATTEMPTS):
             await self._wait_for_slot()
+            timeout = min(10.0, self.deadline - time.monotonic()) if self.deadline else 10.0
+            if timeout <= 0:
+                raise TmsUnavailable("time budget used up")
             wait = min(8.0, 0.4 * 2 ** attempt) * random.uniform(0.7, 1.3)
             try:
-                status, h, text = await self.send(method, self.base + path, headers, body)
+                status, h, text = await self.send(method, self.base + path, headers, body, timeout)
             except http.NetworkError as e:
                 last = str(e)
             else:
@@ -83,7 +96,7 @@ class Tms:
                         err = {}
                     raise TmsRejected(status, err.get("code", "ERROR"), err.get("message", ""))
             if attempt < ATTEMPTS - 1:
-                await self.sleep(wait)
+                await self._pause(wait)
         raise TmsUnavailable(f"{method} failed {ATTEMPTS} times, last: {last}")
 
     # Reads

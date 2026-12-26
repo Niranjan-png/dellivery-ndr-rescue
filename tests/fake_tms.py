@@ -12,6 +12,7 @@ class FakeTms:
         self.shipments, self.ndrs, self.seen, self.calls = {}, {}, {}, []
         self.lose_next = 0   # lose this many write responses after applying them
         self.down = False
+        self.limit_next = 0  # answer this many calls with 429, as the TMS does until the next clock minute
 
     def add(self, awb, reason="CUSTOMER_NOT_REACHABLE", lang="en", city="Mumbai"):
         addr = {"line1": "108, Civil Lines", "city": city, "pincode": "400013"}
@@ -27,6 +28,9 @@ class FakeTms:
     async def send(self, method, url, headers=None, body=None, timeout=10):
         path = url.split(".net", 1)[1]
         self.calls.append((method, path, body, (headers or {}).get("Idempotency-Key")))
+        if self.limit_next:
+            self.limit_next -= 1
+            return 429, {"retry-after": "45"}, '{"error":{"code":"RATE_LIMITED","message":"Too many requests"}}'
         if self.down or self.rnd.random() < self.fail:
             return 500, {}, '{"error":{"code":"INTERNAL","message":"Unexpected error"}}'
         status, out = self._route(method, path, body, (headers or {}).get("Idempotency-Key"))

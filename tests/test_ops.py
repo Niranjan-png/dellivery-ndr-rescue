@@ -126,3 +126,57 @@ def test_unfinished_booking_is_completed_by_the_job(site):
 def test_lost_response_demo_books_once(site):
     r = site.post("/api/ops/lost-response-demo").json()
     assert r["bookings"] == 1 and len(r["attempts"]) == 2 and len({a["key"] for a in r["attempts"]}) == 1
+
+
+def test_chat_answers_at_once_when_rate_limited_and_finishes_after(site):
+    i = site.new("COD_NOT_READY")
+    site.post(f"/api/chat/{i}/messages", json={"text": "I will pay by UPI, come tomorrow evening"})
+    site.world.fake.limit_next = 2  # the first read, and the read that checks what happened
+    chat = site.post(f"/api/chat/{i}/messages", json={"text": "yes"}).json()  # a 45 s wait would hang this test
+    assert "slow right now" in chat["messages"][-1]["text"]
+    d = site.get(f"/api/ops/conversations/{i}").json()
+    assert d["status"] == "resolved" and "booked" in d["messages"][-1]["text"]
+    assert site.world.fake.events(d["awb"]) == ["PAYMENT_MODE_CHANGED", "REATTEMPT_SCHEDULED"]  # both parts of the "yes"
+    n = len(d["messages"])
+    site.tick()
+    assert len(site.get(f"/api/ops/conversations/{i}").json()["messages"]) == n
+
+
+def test_eval_waits_for_the_write(world):
+    waits = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
+
+    async def go():
+        world.tms.sleep = sleep
+        await world.talk("tomorrow morning")
+        world.fake.limit_next = 1
+        return await world.agent.handle(world.c["id"], "yes")
+    assert "booked" in asyncio.run(go())[0] and waits[0] > 45
+
+
+def test_stop_cancels_a_waiting_booking(world):
+    async def go():
+        await world.talk("tomorrow morning")
+        world.fake.down = True
+        await world.agent.handle(world.c["id"], "yes")
+        await world.db.run("DELETE FROM tms_calls")
+        world.fake.down = False
+        await world.agent.handle(world.c["id"], "STOP")
+        rows = await world.db.all("SELECT * FROM writes WHERE status = 'unknown'")
+        return rows, [await world.agent.retry_unknown(r) for r in rows]
+    rows, done = asyncio.run(go())
+    assert len(rows) == 1 and done == [False] and world.fake.events(world.awb) == ["OPTED_OUT"]
+
+
+def test_two_retries_message_the_customer_once(world):
+    async def go():
+        await world.talk("tomorrow morning")
+        world.fake.down = True
+        await world.agent.handle(world.c["id"], "yes")
+        await world.db.run("DELETE FROM tms_calls")
+        world.fake.down = False
+        row = (await world.db.all("SELECT * FROM writes WHERE status = 'unknown'"))[0]
+        return await asyncio.gather(world.agent.retry_unknown(row), world.agent.retry_unknown(row))
+    assert sorted(asyncio.run(go())) == [False, True]

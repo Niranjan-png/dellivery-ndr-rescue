@@ -65,9 +65,10 @@ async def remind(s, agent):
     return len(rows)
 
 
-async def retry_writes(s, make_agent, own_key):
+async def retry_writes(s, make_agent, own_key, conv_id=None):
+    """Finishes writes that got no answer: all of them (cron), or one conversation's (right after its reply)."""
     rows = await s.db.all("SELECT w.*, c.tms_key FROM writes w JOIN conversations c ON c.id = w.conversation_id "
-                          "WHERE w.status = 'unknown' ORDER BY w.at LIMIT 5")
+                          "WHERE w.status = 'unknown' AND w.conversation_id = COALESCE(?, w.conversation_id) ORDER BY w.at, w.rowid LIMIT 5", conv_id)
     done = 0
     for r in rows:
         done += await make_agent(r["tms_key"] or own_key).retry_unknown(r)

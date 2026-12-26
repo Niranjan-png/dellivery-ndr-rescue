@@ -248,15 +248,16 @@ class Agent:
         if "reattempt" in p and p["reattempt"]["date"] < clock.now().date().isoformat():
             return [say(lang, "slot_passed") + " " + say(lang, "offer_slot")]
         said = []
-        for name, action in (("address", "address"), ("prepaid", "payment-mode"), ("reattempt", "reattempt"), ("rto", "rto")):
-            if name not in p:
-                continue
-            body = self._body(c, name, p[name])
+        steps = [(name, action, self._body(c, name, p[name])) for name, action in (
+            ("address", "address"), ("prepaid", "payment-mode"), ("reattempt", "reattempt"), ("rto", "rto")) if name in p]
+        for i, (name, action, body) in enumerate(steps):
             try:
                 result = await self._write(c, action, body, f"{c['id']}-{no}-{action}")
             except TmsRejected as e:
                 return said + await self._to_ops(c, f"TMS rejected {action}: {e.code}")
             except TmsUnavailable:
+                for _, later, later_body in steps[i + 1:]:  # the customer confirmed these too, so they are retried as well
+                    await self._save_write(c, later, later_body, f"{c['id']}-{no}-{later}", "unknown")
                 await self._set(c, status="ops")
                 await self._event(c, "handed_to_ops", why=f"TMS down during {action}; will retry with the same key")
                 return said + [say(lang, "delay")]
@@ -280,11 +281,14 @@ class Agent:
             return {"line1": v["line1"], "landmark": v["landmark"], "city": city, "pincode": v["pincode"]}
         return {"mode": "prepaid"} if name == "prepaid" else v
 
+    async def _save_write(self, c, action, body, key, status):
+        await self.db.run(
+            "INSERT OR IGNORE INTO writes (idem_key, conversation_id, awb, action, body, status, at) VALUES (?,?,?,?,?,?,?)",
+            key, c["id"], c["awb"], action, json.dumps(body, ensure_ascii=False), status, clock.iso())
+
     async def _write(self, c, action, body, key):
         """Save the idempotency key, write, and if no answer came back, read the shipment to find out."""
-        await self.db.run(
-            "INSERT OR IGNORE INTO writes (idem_key, conversation_id, awb, action, body, status, at) VALUES (?,?,?,?,?,'sending',?)",
-            key, c["id"], c["awb"], action, json.dumps(body, ensure_ascii=False), clock.iso())
+        await self._save_write(c, action, body, key, "sending")
         try:
             before = await self.tms.shipment(c["awb"])
             if already_applied(before, action, body):
@@ -347,7 +351,14 @@ class Agent:
 
     async def retry_unknown(self, row):
         """Finish a write that never got an answer, using its original key."""
+        # Only one run can claim it, so the chat's own retry and the cron job cannot both message the customer.
+        if not await self.db.run("UPDATE writes SET status = 'sending' WHERE idem_key = ? AND status = 'unknown'", row["idem_key"]):
+            return False
         c = await self.load(row["conversation_id"])
+        if c["status"] == "opted_out" and row["action"] != "opt-out":  # they said STOP while this was waiting
+            await self.db.run("UPDATE writes SET status = 'rejected', error = 'OPTED_OUT' WHERE idem_key = ?", row["idem_key"])
+            await self._event(c, "tms_rejected", action=row["action"], code="OPTED_OUT")
+            return False
         try:
             await self._write(c, row["action"], json.loads(row["body"]), row["idem_key"])
         except (TmsRejected, TmsUnavailable):
