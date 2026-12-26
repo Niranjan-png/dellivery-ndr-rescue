@@ -1,1 +1,17 @@
-{"name":"dellivery-ndr-rescue","private":true,"devDependencies":{"wrangler":"^4.172.1"}}
+{
+  "name": "dellivery-ndr-rescue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6",
+    "wrangler": "^4.172.1"
+  }
+}

@@ -39,6 +39,12 @@ class FakeTms:
         return 422, {"error": {"code": code, "message": code}}
 
     def _route(self, method, path, body, key):
+        if path == "/v1/sandbox/tenants":
+            return 201, {"tenant_id": "t", "api_key": "fake-key", "ndr_events": len(self.ndrs)}
+        if path == "/v1/sandbox/ndr":
+            ndr = self.add(f"DLVS{len(self.ndrs):05}", body["reason_code"], body["language"])
+            ndr["customer"]["name"] = body["customer_name"]
+            return 201, ndr
         if path.startswith("/v1/ndr?awb="):
             n = self.ndrs.get(path.split("=")[1])
             return 200, {"data": [n] if n else [], "next_page": None}

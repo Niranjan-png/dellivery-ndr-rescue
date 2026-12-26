@@ -61,8 +61,7 @@ class Agent:
                           *[json.dumps(v, ensure_ascii=False) if isinstance(v, dict) else v for v in c.values()])
         c.update(draft={}, pending=None, decision_no=0, outcome=None, resolved_at=None)
         await self._event(c, "ndr_received", reason=c["reason"], attempt=ndr.get("attempt_no"))
-        shipment = await self.tms.shipment(c["awb"]) if mode == "eval" else {}
-        if shipment.get("opted_out"):
+        if await self._opted_out_before(c):
             await self._set(c, status="opted_out", outcome="opt_out")
             await self._event(c, "not_contacted", why="customer opted out earlier")
             return c, []
@@ -71,6 +70,14 @@ class Agent:
         text = (say(c["lang"], "hello", name=first[0] if first else "", brand=c["brand"], awb=c["awb"])
                 + say(c["lang"], reason) + say(c["lang"], "stop_note"))
         return c, await self._send(c, [text])
+
+    async def _opted_out_before(self, c):
+        if c["mode"] == "eval":
+            return (await self.tms.shipment(c["awb"])).get("opted_out")
+        # A STOP covers every order on that phone. Test shipments all share one phone, so they are not matched.
+        return c["mode"] == "live" and await one(
+            self.db, "SELECT 1 AS x FROM conversations WHERE mode = 'live' AND status = 'opted_out' AND json_extract(customer, '$.phone') = ?",
+            c["customer"]["phone"])
 
     # --- One customer message ---------------------------------------------------------------------
     async def handle(self, conv_id, text):
@@ -345,4 +352,46 @@ class Agent:
             await self._write(c, row["action"], json.loads(row["body"]), row["idem_key"])
         except (TmsRejected, TmsUnavailable):
             return False
+        if row["action"] != "opt-out":
+            await self._finish(c, row["action"], json.loads(row["body"]), {})
         return True
+
+    async def _finish(self, c, action, body, result):
+        """Records an outcome that did not come straight from the chat, and tells the customer."""
+        name = {"payment-mode": "prepaid"}.get(action, action)
+        await self._set(c, outcome={"address": "address_update"}.get(name, name), status="resolved", resolved_at=clock.iso(), pending=None, draft={})
+        if name == "prepaid" and not result.get("payment_link"):
+            result = await self.tms.shipment(c["awb"])
+        values = {"link": result.get("payment_link") or ""}
+        if name == "reattempt":
+            values = {"day": day_text(c["lang"], date.fromisoformat(body["date"])), "slot": SLOTS[c["lang"]][body["slot"]]}
+        await self._send(c, [say(c["lang"], "d_" + name, **values)])
+
+    # --- The ops team -----------------------------------------------------------------------------
+    async def _ops_can_act(self, conv_id):
+        c = await self.load(conv_id)
+        if c["status"] == "opted_out":
+            raise ValueError("This customer said STOP. We must not contact them again.")
+        return c
+
+    async def set_by_ops(self, conv_id, step, user):
+        c = await self._ops_can_act(conv_id)
+        status = {"takeover": "ops", "release": "active", "resolve": "resolved"}[step]
+        await self._set(c, status=status, resolved_at=clock.iso() if step == "resolve" else c["resolved_at"])
+        await self._event(c, "ops_" + step, by=user)
+
+    async def say_as_ops(self, conv_id, text, user):
+        c = await self._ops_can_act(conv_id)
+        if c["status"] != "ops":
+            await self.set_by_ops(conv_id, "takeover", user)  # writing to the customer takes over the chat
+        await self._send(c, [text], "ops")
+
+    async def act_as_ops(self, conv_id, action, body, user):
+        c = await self._ops_can_act(conv_id)
+        no = c["decision_no"] + 1
+        if not await self.db.run("UPDATE conversations SET decision_no = ?, pending = NULL WHERE id = ? AND decision_no = ?", no, c["id"], no - 1):
+            raise ValueError("The conversation just changed. Please look again.")
+        await self._event(c, "ops_action", by=user, action=action)
+        if action == "reattempt":
+            body = {**body, "note": "Booked by ops desk"}
+        await self._finish(c, action, body, await self._write(c, action, body, f"{c['id']}-{no}-{action}"))

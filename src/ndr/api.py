@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from . import http
 from .agent import Agent
 from .llm import Sarvam
+from .ops import add_routes
 from .tms import BASE_URL, Tms, TmsRejected, TmsUnavailable
 
 
@@ -17,6 +18,12 @@ class Settings:
     eval_enabled: bool = False
     sarvam_key: str = ""
     tms_url: str = BASE_URL
+    tms_key: str = ""         # empty: a sandbox key is created once and kept in the database
+    secret: str = ""          # shared with the Worker; also signs ops logins
+    ops_user: str = "ops"
+    ops_password: str = ""    # empty: login is off
+    remind_minutes: int = 60
+    contact_limit: int = 200  # pilot size: how many shipments from the feed we contact
     send: object = http.request  # replaced in tests
 
 
@@ -81,4 +88,5 @@ def create_app(get_settings):
             raise HTTPException(404, "No such conversation")
         return {"messages": out(await agent_for(s, c["tms_key"]).handle(conv_id, body.text))}
 
+    add_routes(app, settings, agent_for)
     return app

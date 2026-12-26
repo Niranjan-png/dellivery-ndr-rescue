@@ -24,8 +24,8 @@ export default {
     return fetch(new Request(env.BACKEND_URL + url.pathname + url.search, request));
   },
 
-  // Render's free plan sleeps after 15 quiet minutes; this keeps it awake.
+  // Starts the scheduled jobs. This also keeps Render's free plan awake (it sleeps after 15 quiet minutes).
   async scheduled(event, env) {
-    if (env.BACKEND_URL) await fetch(env.BACKEND_URL + "/api/health");
+    if (env.BACKEND_URL) await fetch(env.BACKEND_URL + "/api/internal/tick", { method: "POST", headers: { "x-gateway-secret": env.GATEWAY_SECRET || "" } });
   },
 };

@@ -10,6 +10,9 @@ services:
     envVars:
       - { key: PYTHON_VERSION, value: 3.13.5 }
       - { key: EVAL_ENABLED, value: "true" }
+      # Public demo login, also listed in the README. All shipments are sandbox data.
+      - { key: OPS_USER, value: ops }
+      - { key: OPS_PASSWORD, value: rescue-demo-2026 }
       - { key: DB_URL, value: https://dellivery-ndr-rescue.niranjanballal2006.workers.dev/db }
       - { key: GATEWAY_SECRET, sync: false }
       - { key: SARVAM_API_KEY, sync: false }
