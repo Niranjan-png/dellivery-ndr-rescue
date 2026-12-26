@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { call, time, useLive } from "./api.js";
+import Call from "./Call.jsx";
 
 export function Bubbles({ messages, mine }) {
   const end = useRef(null);
@@ -23,10 +24,11 @@ const Linked = ({ text }) => (
 );
 
 export default function Chat({ id }) {
-  const { data, setData, error } = useLive(`/chat/${id}`, 5);
+  const { data, setData, error, load } = useLive(`/chat/${id}`, 4);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(null);
   const [problem, setProblem] = useState("");
+  const [onCall, setOnCall] = useState(false);
 
   async function send(e) {
     e.preventDefault();
@@ -48,6 +50,7 @@ export default function Chat({ id }) {
   return (
     <main className="phone">
       <header><h1>Dellivery</h1><p>{data.brand} order {data.awb}</p></header>
+      {(onCall || data.call === "ringing") && <Call id={id} brand={data.brand} onStart={() => setOnCall(true)} onEnd={(why) => { setOnCall(false); setProblem(why || ""); setData({ ...data, call: null }); load(); }} />}
       <Bubbles messages={messages} mine={(m) => m.sender === "customer"} />
       {sending && <p className="typing">Dellivery is typing…</p>}
       {problem && <p className="error" role="alert">{problem}</p>}

@@ -154,6 +154,7 @@ function Detail({ id, onChange, onClose }) {
             {!stopped && !ours && <button className="primary" disabled={busy} onClick={() => act("takeover", null)}>Take over</button>}
             {ours && <button disabled={busy} onClick={() => act("release", null)}>Give back to agent</button>}
             {ours && <button disabled={busy} onClick={() => act("resolve", null)}>Mark resolved</button>}
+            {c.mode !== "eval" && !stopped && !c.outcome && <button disabled={busy || !!c.call} onClick={() => act("call/start", null)}>{c.call === "ringing" ? "Ringing…" : c.call ? "On a call" : "Call customer"}</button>}
             {c.mode !== "eval" && <a href={`/chat/${c.id}`} target="_blank" rel="noreferrer">Open customer chat</a>}
           </div>
         </header>

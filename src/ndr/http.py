@@ -18,3 +18,13 @@ async def request(method, url, headers=None, body=None, timeout=10.0):
             return r.status_code, dict(r.headers), r.text
     except Exception as e:
         raise NetworkError(type(e).__name__) from e
+
+
+async def upload(url, headers, fields, content, content_type, timeout=20.0):
+    """Sends one file as a form. Returns (status, text)."""
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            r = await client.post(url, headers=headers, data=fields, files={"file": ("speech", content, content_type)})
+            return r.status_code, r.text
+    except Exception as e:
+        raise NetworkError(type(e).__name__) from e

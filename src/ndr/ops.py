@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from . import auth, clock, http, jobs
+from . import auth, calls, clock, http, jobs
 from .agent import REASONS, Agent
 from .store import one
 from .tms import Tms, TmsRejected, TmsUnavailable
@@ -74,6 +74,7 @@ def add_routes(app, settings, agent_for):
         async def work():
             if not running.locked():  # a slow run must not overlap the next one
                 async with running:
+                    await calls.expire(s, lambda key: agent_for(s, key))
                     await jobs.run_all(s, lambda key: agent_for(s, key))
         tasks.add_task(work)
         return {"started": not running.locked()}
@@ -81,7 +82,8 @@ def add_routes(app, settings, agent_for):
     # --- Customer chat page. The random conversation id in the link is the customer's key. ---
     async def chat_view(s, c):
         rows = await s.db.all("SELECT id, sender, text, at FROM messages WHERE conversation_id = ? ORDER BY id", c["id"])
-        return {"brand": c["brand"], "awb": c["awb"], "lang": c["lang"], "opted_out": c["status"] == "opted_out", "messages": rows}
+        return {"brand": c["brand"], "awb": c["awb"], "lang": c["lang"], "opted_out": c["status"] == "opted_out", "messages": rows,
+                "call": await calls.call_state(s.db, c["id"])}
 
     @app.get("/api/chat/{conv_id}")
     async def chat(conv_id: str, s=Depends(settings)):
@@ -140,7 +142,8 @@ def add_routes(app, settings, agent_for):
         keep = ("id", "awb", "mode", "brand", "reason", "lang", "status", "outcome", "reminded", "created_at", "resolved_at", "pending")
         phone = c["customer"].get("phone") or ""
         return {**{k: c[k] for k in keep}, "name": c["customer"].get("name"), "phone": "••••••" + phone[-4:] if phone else "",
-                "address": c["customer"].get("address"), "messages": messages, "events": events}
+                "address": c["customer"].get("address"), "messages": messages, "events": events,
+                "call": await calls.call_state(s.db, conv_id)}
 
     @app.get("/api/ops/conversations/{conv_id}")
     async def conversation(conv_id: str, s=Depends(settings), user=Depends(ops_user)):
@@ -195,7 +198,7 @@ def add_routes(app, settings, agent_for):
                               "(julianday(resolved_at) - julianday(created_at)) * 1440 AS minutes, COUNT(*) AS n "
                               f"FROM conversations WHERE {cond} AND last_out_at IS NOT NULL GROUP BY 1, 2, 3, 4, 5, 6", *args)
         cost = (await one(s.db, "SELECT COALESCE(SUM(json_extract(e.detail, '$.rupees')), 0) AS r FROM events e "
-                                f"JOIN conversations c ON c.id = e.conversation_id WHERE e.kind = 'llm_used' AND c.{cond}", *args))["r"]
+                                f"JOIN conversations c ON c.id = e.conversation_id WHERE e.kind IN ('llm_used', 'voice_used') AND c.{cond}", *args))["r"]
 
         def count(test):
             return sum(r["n"] for r in rows if test(r))
@@ -212,6 +215,8 @@ def add_routes(app, settings, agent_for):
             "by_reason": [{"reason": x, "contacted": count(lambda r: r["reason"] == x),
                            "rescued": count(lambda r: r["reason"] == x and r["outcome"] in RESCUED)} for x in sorted(REASONS)],
             "last_run": json.loads(last) if last else None}
+
+    calls.add_call_routes(app, settings, find, agent_of, agent_for, ops_user, detail)
 
     # --- Trying it out ---
     async def new_test(s, key, body):
