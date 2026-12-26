@@ -1,6 +1,7 @@
-"""Minimal async HTTP. Uses fetch inside Cloudflare Workers and httpx elsewhere."""
-import asyncio
+"""Minimal async HTTP for the TMS and the LLM. Tests replace it with a fake."""
 import json
+
+import httpx
 
 
 class NetworkError(Exception):
@@ -12,20 +13,6 @@ async def request(method, url, headers=None, body=None, timeout=10.0):
     data = None if body is None else json.dumps(body, ensure_ascii=False)
     headers = {"Content-Type": "application/json", **(headers or {})}
     try:
-        from workers import fetch
-    except ImportError:
-        fetch = None
-    try:
-        if fetch:
-            opts = {"method": method, "headers": headers}
-            if data is not None:
-                opts["body"] = data
-
-            async def go():
-                r = await fetch(url, **opts)
-                return r.status, {"retry-after": r.headers.get("retry-after")}, await r.text()
-            return await asyncio.wait_for(go(), timeout)
-        import httpx
         async with httpx.AsyncClient(timeout=timeout) as client:
             r = await client.request(method, url, headers=headers, content=data)
             return r.status_code, dict(r.headers), r.text

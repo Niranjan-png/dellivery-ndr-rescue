@@ -1,16 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dellivery-ndr-rescue",
-  "main": "src/main.py",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-21",
-  "compatibility_flags": ["python_workers"],
   "observability": { "enabled": true },
-  "vars": { "EVAL_ENABLED": "true" },
+  "workers_dev": true,
+  "preview_urls": false,
+  // BACKEND_URL is the Render address. GATEWAY_SECRET is set with "wrangler secret put".
+  "vars": { "BACKEND_URL": "" },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "assets": {
     "directory": "./public/",
-    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/db"]
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "ndr-rescue", "database_id": "cb60e6b7-3a28-42cd-ace4-dabdfe47ef8d", "migrations_dir": "migrations" }

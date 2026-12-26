@@ -1,4 +1,4 @@
-"""HTTP API. The same app runs on Cloudflare Workers (main.py) and on a normal server (local.py)."""
+"""HTTP API. Started by server.py."""
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -29,7 +29,7 @@ class MessageIn(BaseModel):
 
 
 def create_app(get_settings):
-    """get_settings(request) returns Settings: from the Workers env in production, or fixed values locally."""
+    """get_settings(request) returns Settings: fixed values from server.py, or test values."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def settings(request: Request) -> Settings:

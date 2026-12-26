@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: dellivery-ndr-rescue
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --app-dir src --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - { key: PYTHON_VERSION, value: 3.13.5 }
+      - { key: EVAL_ENABLED, value: "true" }
+      - { key: DB_URL, value: https://dellivery-ndr-rescue.niranjanballal2006.workers.dev/db }
+      - { key: GATEWAY_SECRET, sync: false }
+      - { key: SARVAM_API_KEY, sync: false }

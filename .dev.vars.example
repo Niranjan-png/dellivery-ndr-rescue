@@ -1,1 +1,2 @@
 SARVAM_API_KEY=your_key_here
+GATEWAY_SECRET=any_long_random_text

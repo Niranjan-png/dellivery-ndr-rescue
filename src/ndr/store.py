@@ -18,24 +18,26 @@ class SqliteDB:
         return self.con.execute(sql, args).rowcount
 
 
-class D1DB:
-    def __init__(self, binding):
-        self.db = binding
+class GatewayDB:
+    """Cloudflare D1, reached through our own Worker (worker/index.js)."""
+    def __init__(self, url, secret):
+        import httpx
+        # One client is reused, so only the first query pays for the TLS handshake.
+        self.url = url
+        self.client = httpx.AsyncClient(timeout=15, headers={"X-Gateway-Secret": secret})
 
-    def _stmt(self, sql, args):
-        from js import JSON  # only exists inside Workers
-        stmt = self.db.prepare(sql)
-        # Python None must become JS null, not undefined, or D1 rejects it.
-        return stmt.bind(*[JSON.parse("null") if a is None else a for a in args]) if args else stmt
+    async def _query(self, sql, args):
+        # Not retried here: after a lost response we cannot know whether an INSERT already ran.
+        r = await self.client.post(self.url, json={"sql": sql, "args": args})
+        if r.status_code != 200:
+            raise RuntimeError(f"database error {r.status_code}: {r.text[:200]}")
+        return r.json()
 
     async def all(self, sql, *args):
-        res = await self._stmt(sql, args).all()
-        rows = res.results
-        return rows.to_py() if hasattr(rows, "to_py") else [dict(r) for r in rows]
+        return (await self._query(sql, args))["rows"]
 
     async def run(self, sql, *args):
-        res = await self._stmt(sql, args).run()
-        return int(res.meta.changes)
+        return (await self._query(sql, args))["changes"]
 
 
 async def one(db, sql, *args):
