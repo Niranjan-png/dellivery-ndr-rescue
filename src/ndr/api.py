@@ -26,6 +26,7 @@ class Settings:
     contact_limit: int = 200  # pilot size: how many shipments from the feed we contact
     chat_seconds: float = 15   # longest a customer waits for the TMS; the rest is finished after the reply
     send: object = http.request  # replaced in tests
+    upload: object = http.upload
 
 
 class StartIn(BaseModel):

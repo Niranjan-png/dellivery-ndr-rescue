@@ -81,3 +81,10 @@ dialog, dialog form { gap: .8rem; } dialog[open], dialog form { display: grid; }
   .work { display: block; } .has-selection .list, .has-selection .outcomes { display: none; } .list ul { overflow: visible; } .back { display: block; } .talk { min-height: 75dvh; }
 }
 @media (prefers-reduced-motion: no-preference) { .strip .part { transition: flex-grow .5s ease; } }
+
+.phone { position: relative; }
+.call { position: absolute; inset: 0; z-index: 2; background: var(--ink); color: #fff; padding: 3rem 1.5rem 2rem; display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; text-align: center; }
+.call .said { white-space: normal; color: #dbe3eb; align-self: center; display: grid; gap: .8rem; max-height: 45dvh; overflow-y: auto; } .call .you { color: var(--team); }
+.call .state { font-size: 1.1rem; font-weight: 500; } .call .keys { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; } .call .keys button { min-width: 8rem; min-height: 3rem; border: 0; }
+.call .yes { background: var(--rescued); color: #fff; } .call .no { background: var(--returned); color: #fff; }
+.call .level { height: 6px; background: #3d5575; border-radius: 3px; overflow: hidden; } .call .level i { display: block; height: 100%; background: var(--team); }

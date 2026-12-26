@@ -27,6 +27,11 @@ export function explain({ kind, detail: d }) {
     case "opted_out": return ["Opted out", "No more messages to this customer", "bad"];
     case "llm_used": return ["Asked Sarvam AI", `₹${d.rupees.toFixed(3)}, personal details hidden`];
     case "llm_failed": return ["Sarvam AI unavailable", "Continued with rules", "warn"];
+    case "call_started": return ["Calling the customer", `by ${d.by}`];
+    case "call_answered": return ["Customer answered the call", ""];
+    case "call_ended": return ["Call ended", d.why];
+    case "voice_used": return [d.step === "speak" ? "Spoke to the customer" : "Listened to the customer", `₹${d.rupees.toFixed(3)}, Sarvam speech`];
+    case "voice_failed": return ["Sarvam speech unavailable", d.error, "warn"];
     case "ops_takeover": return ["Team took over", `by ${d.by}`, "warn"];
     case "ops_release": return ["Given back to the agent", `by ${d.by}`];
     case "ops_resolve": return ["Marked resolved", `by ${d.by}`, "good"];

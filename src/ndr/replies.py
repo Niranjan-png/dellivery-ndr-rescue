@@ -13,6 +13,9 @@ SLOTS = {
 }
 T = {
 "en": {
+ "call_hello": "Hello, this is an automated call from Dellivery about your {brand} order.", "call_stop": "You can say stop at any time.",
+ "call_address": "Our courier could not find your address. To keep it private, please type it in this chat. Thank you, goodbye.",
+ "call_again": "Sorry, I did not hear that. Please say it again.", "call_link": "The payment link is in your chat.",
  "hello": "Hi {name}, this is Dellivery about your {brand} order {awb}. ",
  "stop_note": " Reply STOP to opt out.",
  "CUSTOMER_NOT_REACHABLE": "We could not reach you for delivery. Which day and time suits you: morning, afternoon or evening?",
@@ -50,6 +53,9 @@ T = {
  "reminder": "A reminder about your {brand} order {awb}: please reply so we can help with the delivery.",
 },
 "hinglish": {
+ "call_hello": "Namaste, yeh aapke {brand} order ke baare mein Dellivery ki automated call hai.", "call_stop": "Band karne ke liye kabhi bhi stop bolein.",
+ "call_address": "Hamare courier ko aapka address nahi mila. Address private rakhne ke liye, kripya use isi chat mein type karein. Dhanyavaad.",
+ "call_again": "Maaf kijiye, sunai nahi diya. Kripya phir se bolein.", "call_link": "Payment link aapki chat mein hai.",
  "hello": "Namaste {name}, Dellivery se aapke {brand} order {awb} ke baare mein. ",
  "stop_note": " Message band karne ke liye STOP likhein.",
  "CUSTOMER_NOT_REACHABLE": "Delivery ke time aapse baat nahi ho payi. Kaunsa din aur time theek rahega: subah, dopahar ya shaam?",
@@ -87,6 +93,9 @@ T = {
  "reminder": "Aapke {brand} order {awb} ke baare mein yaad dila rahe hain: reply karein taaki hum delivery mein madad kar sakein.",
 },
 "hi": {
+ "call_hello": "नमस्ते, यह आपके {brand} ऑर्डर के बारे में Dellivery की ऑटोमेटेड कॉल है।", "call_stop": "बंद करने के लिए कभी भी स्टॉप बोलें।",
+ "call_address": "हमारे कूरियर को आपका पता नहीं मिला। पता निजी रखने के लिए, कृपया उसे इसी चैट में टाइप करें। धन्यवाद।",
+ "call_again": "माफ़ कीजिए, सुनाई नहीं दिया। कृपया फिर से बोलें।", "call_link": "भुगतान का लिंक आपकी चैट में है।",
  "hello": "नमस्ते {name}, Dellivery से आपके {brand} ऑर्डर {awb} के बारे में। ",
  "stop_note": " मैसेज बंद करने के लिए STOP लिखें।",
  "CUSTOMER_NOT_REACHABLE": "डिलीवरी के समय आपसे बात नहीं हो पाई। कौन सा दिन और समय ठीक रहेगा: सुबह, दोपहर या शाम?",
@@ -124,6 +133,9 @@ T = {
  "reminder": "आपके {brand} ऑर्डर {awb} के बारे में याद दिला रहे हैं: जवाब दें ताकि हम डिलीवरी में मदद कर सकें।",
 },
 "ta": {
+ "call_hello": "வணக்கம், உங்கள் {brand} ஆர்டர் பற்றி Dellivery-இன் தானியங்கி அழைப்பு இது.", "call_stop": "நிறுத்த எப்போது வேண்டுமானாலும் ஸ்டாப் என்று சொல்லுங்கள்.",
+ "call_address": "எங்கள் கூரியருக்கு உங்கள் முகவரி கிடைக்கவில்லை. முகவரியைப் பாதுகாக்க, அதை இந்த சாட்டில் டைப் செய்யுங்கள். நன்றி.",
+ "call_again": "மன்னிக்கவும், கேட்கவில்லை. மீண்டும் சொல்லுங்கள்.", "call_link": "பணம் செலுத்தும் லிங்க் உங்கள் சாட்டில் உள்ளது.",
  "hello": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் {awb} பற்றி Dellivery-இலிருந்து. ",
  "stop_note": " செய்திகளை நிறுத்த STOP என அனுப்புங்கள்.",
  "CUSTOMER_NOT_REACHABLE": "டெலிவரி நேரத்தில் உங்களைத் தொடர்பு கொள்ள முடியவில்லை. எந்த நாள், எந்த நேரம் வசதி: காலை, மதியம் அல்லது மாலை?",
