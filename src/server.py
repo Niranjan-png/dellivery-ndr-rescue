@@ -6,7 +6,11 @@ from ndr.api import Settings, create_app
 from ndr.store import GatewayDB, SqliteDB
 from ndr.tms import BASE_URL
 
-env = os.environ.get
+
+def env(name, default=""):
+    return os.environ.get(name, default).strip()  # a line break pasted into a dashboard breaks HTTP headers
+
+
 db = GatewayDB(env("DB_URL"), env("GATEWAY_SECRET", "")) if env("DB_URL") else SqliteDB(env("DB_PATH", "local.db"))
 settings = Settings(db=db, eval_enabled=env("EVAL_ENABLED") == "true", sarvam_key=env("SARVAM_API_KEY", ""),
                     tms_url=env("TMS_URL") or BASE_URL)

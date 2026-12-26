@@ -7,7 +7,7 @@
   "workers_dev": true,
   "preview_urls": false,
   // BACKEND_URL is the Render address. GATEWAY_SECRET is set with "wrangler secret put".
-  "vars": { "BACKEND_URL": "" },
+  "vars": { "BACKEND_URL": "https://dellivery-ndr-rescue-64gy.onrender.com" },
   "triggers": { "crons": ["*/5 * * * *"] },
   "assets": {
     "directory": "./public/",

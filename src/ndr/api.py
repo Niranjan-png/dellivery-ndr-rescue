@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import http
@@ -49,6 +50,15 @@ def create_app(get_settings):
     @app.get("/api/health")
     async def health():
         return {"ok": True}
+
+    @app.get("/api/health/db")
+    async def health_db(s: Settings = Depends(settings)):
+        """Shows whether the database is reachable, without revealing any details of the setup."""
+        try:
+            await s.db.all("SELECT COUNT(*) AS n FROM conversations")
+            return {"ok": True}
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": type(e).__name__, "status": getattr(e, "status", None)}, 503)
 
     @app.post("/api/eval/conversations")
     async def eval_start(body: StartIn, s: Settings = Depends(eval_only)):

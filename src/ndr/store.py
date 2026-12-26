@@ -18,6 +18,12 @@ class SqliteDB:
         return self.con.execute(sql, args).rowcount
 
 
+class DatabaseError(Exception):
+    def __init__(self, status, text):
+        super().__init__(f"database error {status}: {text}")
+        self.status = status
+
+
 class GatewayDB:
     """Cloudflare D1, reached through our own Worker (worker/index.js)."""
     def __init__(self, url, secret):
@@ -30,7 +36,7 @@ class GatewayDB:
         # Not retried here: after a lost response we cannot know whether an INSERT already ran.
         r = await self.client.post(self.url, json={"sql": sql, "args": args})
         if r.status_code != 200:
-            raise RuntimeError(f"database error {r.status_code}: {r.text[:200]}")
+            raise DatabaseError(r.status_code, r.text[:200])
         return r.json()
 
     async def all(self, sql, *args):
