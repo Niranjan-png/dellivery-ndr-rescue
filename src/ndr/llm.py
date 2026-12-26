@@ -43,7 +43,8 @@ class Sarvam:
         names = {-1: "yesterday", 0: "today", 1: "tomorrow", 2: "day after tomorrow"}
         calendar = ", ".join(f"{names.get(i, '')} {d:%A} = {d}".strip() for i in range(-1, 7) for d in [today + timedelta(days=i)])
         prompt = PROMPT.format(calendar=calendar, reason=c["reason"], last=last, kinds=sorted(KINDS))
-        body = {"model": MODEL, "temperature": 0, "max_tokens": 1500, "reasoning_effort": self.effort,
+        # The model thinks before it answers. With 1500 tokens it often ran out while thinking and returned nothing.
+        body = {"model": MODEL, "temperature": 0, "max_tokens": 4000, "reasoning_effort": self.effort,
                 "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": mask(text, c["customer"])}]}
         try:
             status, _, raw = await self.send("POST", URL, {"api-subscription-key": self.key}, body, 20)

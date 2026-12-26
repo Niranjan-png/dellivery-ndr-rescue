@@ -13,7 +13,8 @@ More: [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md)
 2. Click **Open customer chat** and reply as the customer, for example `kal subah aa jao`, then `haan`.
 3. Back in the console, see what was understood, why the agent acted, and the TMS result. **Check the TMS record** reads it from the TMS.
 4. Click **Take over** to write to the customer yourself.
-5. Click **Lost response demo** to see a booking whose TMS reply is lost, booked exactly once.
+5. Create another test shipment, keep its customer chat open, and click **Call customer**. Answer in the chat tab, allow the microphone and speak.
+6. Click **Lost response demo** to see a booking whose TMS reply is lost, booked exactly once.
 
 ## Feature status
 | | Feature | Status |
@@ -27,9 +28,9 @@ More: [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md)
 | G1 | Eval on 300 samples, cost per rescue | Done |
 | G2 | Settings per brand | Not built |
 | Bonus | Pincode check; Hindi and Tamil script replies | Done |
-| Bonus | Voice call | Not built |
+| Bonus | Voice call for customers who do not reply, in the browser | Done |
 
-The customer channel is a web chat. It is not connected to WhatsApp, and payment links come from the sandbox.
+The customer channel is a web chat. It is not connected to WhatsApp, the voice call is a browser call and not a phone call, and payment links come from the sandbox. The ops team starts each call; there is no ringtone.
 
 ## Results (26 December 2026)
 | Check | Result |
@@ -37,13 +38,14 @@ The customer channel is a web chat. It is not connected to WhatsApp, and payment
 | 300 sample conversations, fake TMS | 300/300 |
 | Same, with random 500s and lost replies | 300/300 |
 | 72 harder phrasings we wrote | 72/72 |
-| Automated tests | 71 passed |
+| Automated tests | 79 passed |
 | Full agent against the real TMS sandbox | 8/8 |
-| Deployed site against the real TMS sandbox | 4/4 |
+| Voice calls on the deployed site, recorded speech in English, Hindi and Tamil | 3/3 |
+| 18 messages for the LLM, asked twice each | 33/36 as expected, 0 unanswered |
 
 The rules were improved using the 300 samples and the 72 phrasings, so those scores show nothing broke. They do not predict accuracy on new customers.
 
-**Cost:** the rules settle all 300 samples without the LLM. In a live test, one message that needed the LLM cost about ₹0.04. Hosting is on free plans, and real WhatsApp fees are not included.
+**Cost:** the rules settle all 300 samples without the LLM. In a live test, one message that needed the LLM cost about ₹0.04, and a voice call cost ₹0.66 to ₹0.84. Hosting is on free plans, and real WhatsApp fees are not included.
 
 ## Run it locally
 Needs Python 3.13+, Node 22+ and a Bash shell (Git Bash on Windows).
@@ -95,5 +97,6 @@ A reply is sent only after any TMS write is finished. If the key has used its 30
 | 25 Dec | Explained the brief, compared options, drafted the build plan | Chose FastAPI, React, Cloudflare and Sarvam; required zero cost; asked for something more innovative |
 | 26 Dec, morning | Wrote the TMS client, agent, rules, eval endpoints, tests, Worker, console and chat page; measured CPU use, which led to Render | Set up Cloudflare, Render, Sarvam and GitHub; deployed and checked the live services |
 | 26 Dec, evening | Tested against the real TMS, traced a 47-second reply to the rate limit, fixed it and three retry bugs, wrote these documents | Asked for the real TMS test, approved the work, deployed it |
+| 26 Dec, night | Built and tested the voice call, found and fixed empty LLM answers, updated these documents | Chose to build it on a separate branch, merged and deployed it |
 
-**AI inside the product:** Sarvam 105B labels customer messages that the rules cannot settle. It sees masked text, returns JSON that our code checks, and never writes a reply.
+**AI inside the product:** Sarvam speech models turn the customer's voice into text and our fixed replies into audio. Sarvam 105B labels customer messages that the rules cannot settle. It sees masked text, returns JSON that our code checks, and never writes a reply.

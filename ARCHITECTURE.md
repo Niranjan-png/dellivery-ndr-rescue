@@ -11,7 +11,7 @@ flowchart LR
   P -->|SQL through /db, shared secret| W
   W --- D[(Cloudflare D1)]
   P -->|rate limited, idempotent| T[Dellivery TMS]
-  P -->|masked text, unclear messages only| S[Sarvam 105B]
+  P -->|masked text for unclear messages, call audio| S[Sarvam: LLM and speech]
 ```
 
 | Part | File | Job |
@@ -22,6 +22,7 @@ flowchart LR
 | TMS client | `src/ndr/tms.py` | Limiter, retries, pagination, idempotency keys |
 | Jobs | `src/ndr/jobs.py` | Poll the feed, remind, finish incomplete writes |
 | Console and chat API | `src/ndr/ops.py`, `src/ndr/auth.py` | Lists, takeover, metrics, login |
+| Voice calls | `src/ndr/calls.py`, `src/ndr/voice.py`, `web/src/Call.jsx` | Ring, speak, listen; uses the same agent |
 | Eval API | `src/ndr/api.py` | The two required endpoints, behind `EVAL_ENABLED` |
 | Masking | `src/ndr/masking.py` | Removes personal details before an LLM call |
 | Front door | `worker/index.js` | Serves pages, passes on `/api`, gives the app access to D1 |
@@ -35,6 +36,17 @@ flowchart LR
 5. On yes, it writes to the TMS and tells the customer what was done.
 
 Replies are fixed templates (`src/ndr/replies.py`). The LLM never writes to a customer, so it cannot promise a refund or discount.
+
+## Voice call
+1. Ops clicks **Call customer**. The customer's open chat page rings for up to 60 seconds.
+2. The page plays the agent's words, then records until the customer pauses.
+3. The server turns the audio into text and passes it to the same agent as chat, so the same confirmation and write rules apply.
+4. A call that ends without a decision goes to the ops team.
+
+- **Addresses:** audio cannot be masked, so a call never asks for an address or reads one out. The customer types it in the chat. If they say one anyway, that audio does reach Sarvam.
+- **If speech output fails,** the page uses the browser's own voice. If speech input fails, the call ends and the customer is sent to the chat.
+- **Limits:** 5 minutes a call and 25 calls a day, to protect the free credit.
+- **State:** the latest call event in `events`, so no extra table is needed.
 
 ## Never booking twice
 | Failure | Protection |
@@ -75,6 +87,7 @@ Conversation status: `waiting` → `active` → `resolved`, `closed`, `opted_out
 | Python on Render, not on Workers | FastAPI needed 40 to 144 ms CPU per message; Workers' free plan allows 10 ms | Two hosts and an extra network hop |
 | D1 through the Worker | Free storage that survives Render restarts | Each query is an HTTP call |
 | Polling, no webhook | Misses nothing when the webhook drops events | Up to 28 minutes to notice a failure |
+| Browser call, not a phone call | Free, and proves the conversation works | The customer must have the page open |
 | Confirm every change | Misreadings are caught before the TMS | One extra message |
 
 ## Security and privacy

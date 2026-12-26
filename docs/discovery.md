@@ -48,12 +48,12 @@ About 18% of cash-on-delivery (COD) orders fail on the first attempt. The 40-per
 **Week 1 of a real rollout:** reply rate by language and reason, delivered share of booked re-attempts, wrong-outcome rate from a daily hand check of 50 chats, and takeover reasons. Hold back a small group on the old process, otherwise a drop in RTO cannot be credited to the agent.
 
 ## Scope
-**In:** all five failure reasons; English, Hinglish, Hindi and Tamil; new slot, address correction, prepaid switch and return; one reminder; opt-out; ops console with takeover; scoring on the 300 sample conversations.
+**In:** all five failure reasons; English, Hinglish, Hindi and Tamil; new slot, address correction, prepaid switch and return; one reminder; a browser voice call that ops can start; opt-out; ops console with takeover; scoring on the 300 sample conversations.
 
 **Out, and why:**
 - **Real WhatsApp:** needs business verification and approved templates. A web chat proves the flow first.
 - **TMS webhook:** Karan said it drops events, so polling is needed anyway.
-- **Voice calls and per-brand settings:** valuable, but after the core is reliable.
+- **Real phone calls and per-brand settings:** valuable, but after the core is reliable.
 - **Discounts and refunds:** ruled out by Ritu. The agent has no way to offer them.
 
 ## Decisions taken where the brief was open
@@ -68,7 +68,7 @@ About 18% of cash-on-delivery (COD) orders fail on the first attempt. The 40-per
 | TMS loses the reply to a write that worked | Same idempotency key on each retry, then read the shipment to check |
 | TMS limit: 30 calls a minute per key | Shared limiter. About 4 calls per booking means roughly 7 bookings a minute, which is too low for full scale. **Ask Karan for a higher limit before rollout** |
 | Agent misreads a customer | Nothing is written until the customer confirms it in plain words |
-| Personal data reaches an AI provider | Masked before every LLM call. Names of other people typed in free text can still slip through |
+| Personal data reaches an AI provider | Masked before every LLM call. Other people's names in free text can slip through. Call audio cannot be masked, so calls never ask for addresses. **Legal should approve calls first** |
 | Customers think the chat is a scam | Open with brand and order number; ask for no payment details |
 | Free hosting sleeps or fails | Kept awake every 2 minutes; move to paid hosting for production |
 
