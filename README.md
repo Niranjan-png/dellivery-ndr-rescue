@@ -89,8 +89,6 @@ A reply is sent only after any TMS write is finished. If the key has used its 30
 2. **Render:** create a Blueprint from `render.yaml`. Set `DB_URL` to your Worker's address plus `/db`, use the same `GATEWAY_SECRET`, and add `SARVAM_API_KEY`.
 3. Put the Render address in `BACKEND_URL` in `wrangler.jsonc` and run `npm run deploy`.
 
-## AI usage log
-**This project was built with heavy use of AI.** Claude Code (model Claude Opus 5.6) wrote most of the code, tests and documentation, directed by the author.
 
 | Date | What AI did | What the author did |
 |---|---|---|
