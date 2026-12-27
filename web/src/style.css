@@ -83,8 +83,25 @@ dialog, dialog form { gap: .8rem; } dialog[open], dialog form { display: grid; }
 @media (prefers-reduced-motion: no-preference) { .strip .part { transition: flex-grow .5s ease; } }
 
 .phone { position: relative; }
-.call { position: absolute; inset: 0; z-index: 2; background: var(--ink); color: #fff; padding: 3rem 1.5rem 2rem; display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; text-align: center; }
-.call .said { white-space: normal; color: #dbe3eb; align-self: center; display: grid; gap: .8rem; max-height: 45dvh; overflow-y: auto; } .call .you { color: var(--team); }
-.call .state { font-size: 1.1rem; font-weight: 500; } .call .keys { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; } .call .keys button { min-width: 8rem; min-height: 3rem; border: 0; }
-.call .yes { background: var(--rescued); color: #fff; } .call .no { background: var(--returned); color: #fff; }
-.call .level { height: 6px; background: #3d5575; border-radius: 3px; overflow: hidden; } .call .level i { display: block; height: 100%; background: var(--team); }
+.call { position: absolute; inset: 0; z-index: 2; background: linear-gradient(#2b4a73, var(--ink) 45%, #12233b); color: #fff; padding: 3rem 1.5rem 2rem; display: grid; grid-template-rows: auto 1fr 3rem auto; gap: 1rem; text-align: center; }
+.call .caller { display: grid; justify-items: center; gap: .15rem; } .call h2 { font-size: 1.9rem; }
+.call .face { position: relative; width: 6.5rem; height: 6.5rem; margin-bottom: 1.4rem; border-radius: 50%; background: var(--team); display: grid; place-items: center; } .call .face svg { width: 3.4rem; fill: var(--ink); }
+.call .face::before, .call .face::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--team); opacity: 0; }
+.call .state { margin-top: .4rem; color: #dbe3eb; font-weight: 500; } .call .clock { margin-left: .6rem; font-variant-numeric: tabular-nums; }
+.call .tap { margin-top: .6rem; color: var(--team); }
+.call .said { white-space: normal; color: #dbe3eb; align-self: center; display: grid; gap: .8rem; max-height: 100%; overflow-y: auto; } .call .you { color: var(--team); }
+.call .wave { display: flex; gap: 6px; align-items: center; justify-content: center; visibility: hidden; } .call.speaking .wave, .call.listening .wave { visibility: visible; }
+.call .wave i { width: 6px; height: 12%; border-radius: 3px; background: #dbe3eb; } .call.listening .wave i { background: var(--team); transition: height .1s; }
+.call .keys { display: flex; justify-content: space-evenly; min-height: 6.5rem; }
+.call .keys button { background: none; border: 0; padding: 0; min-width: 7rem; color: #fff; display: grid; justify-items: center; align-content: start; gap: .4rem; }
+.call .keys span { width: 4.4rem; height: 4.4rem; border-radius: 50%; display: grid; place-items: center; background: #4a6488; } .call .keys svg { width: 2rem; fill: #fff; }
+.call .keys button:hover:not(:disabled) span { filter: brightness(1.15); } .call .yes span { background: var(--rescued); } .call .no span { background: var(--returned); } .call .no svg { transform: rotate(135deg); }
+@media (max-height: 620px) { .call { padding-top: 1.2rem; gap: .5rem; } .call .face { width: 4rem; height: 4rem; margin-bottom: .6rem; } .call .face svg { width: 2.2rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .call.ringing .face::before, .call.ringing .face::after { animation: ripple 2.8s ease-out infinite; } .call.ringing .face::after { animation-delay: .5s; }
+  .call.ringing .yes span { animation: shake 2.8s infinite; }
+  .call.speaking .wave i { animation: talk .7s ease-in-out infinite alternate; } .call.speaking .wave i:nth-child(even) { animation-duration: .5s; } .call.speaking .wave i:nth-child(3) { animation-duration: .6s; }
+}
+@keyframes ripple { from { transform: scale(1); opacity: .8; } 60%, to { transform: scale(1.9); opacity: 0; } }
+@keyframes shake { 0%, 40%, to { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(-12deg); } 10%, 20%, 30% { transform: rotate(12deg); } }
+@keyframes talk { to { height: 85%; } }

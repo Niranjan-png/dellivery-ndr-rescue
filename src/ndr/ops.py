@@ -101,10 +101,11 @@ def add_routes(app, settings, agent_for):
     # --- Ops console ---
     @app.post("/api/ops/login")
     async def login(body: LoginIn, s=Depends(settings)):
-        if not (auth.same(body.username, s.ops_user) and auth.same(body.password, s.ops_password)):
+        username = body.username.strip()  # phone keyboards add a space after a suggested word
+        if not (auth.same(username, s.ops_user) and auth.same(body.password, s.ops_password)):
             await asyncio.sleep(0.5)  # slows down guessing
             raise HTTPException(401, "Wrong user name or password")
-        return {"token": auth.make_token(s.secret, body.username), "user": body.username}
+        return {"token": auth.make_token(s.secret, username), "user": username}
 
     @app.get("/api/ops/conversations")
     async def conversations(s=Depends(settings), user=Depends(ops_user), mode: Mode | None = None, status: str = "", reason: str = "",

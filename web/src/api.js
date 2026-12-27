@@ -23,8 +23,8 @@ export async function call(path, body, method = body === undefined ? "GET" : "PO
   throw error;
 }
 
-// Loads a path now and again every few seconds, but not while the browser tab is hidden.
-export function useLive(path, seconds) {
+// Loads a path now and again every few seconds, but not while the browser tab is hidden, unless hidden is true.
+export function useLive(path, seconds, hidden = false) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const current = useRef(path);
@@ -42,9 +42,9 @@ export function useLive(path, seconds) {
     setData(null);
     setError(null);
     load();
-    const timer = setInterval(() => document.visibilityState === "visible" && load(), seconds * 1000);
+    const timer = setInterval(() => (hidden || document.visibilityState === "visible") && load(), seconds * 1000);
     return () => clearInterval(timer);
-  }, [load, seconds]);
+  }, [load, seconds, hidden]);
   return { data, setData, error, load };
 }
 

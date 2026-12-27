@@ -24,7 +24,7 @@ const Linked = ({ text }) => (
 );
 
 export default function Chat({ id }) {
-  const { data, setData, error, load } = useLive(`/chat/${id}`, 4);
+  const { data, setData, error, load } = useLive(`/chat/${id}`, 4, true); // also in a background tab, so that a call can ring there
   const [text, setText] = useState("");
   const [sending, setSending] = useState(null);
   const [problem, setProblem] = useState("");
@@ -50,7 +50,7 @@ export default function Chat({ id }) {
   return (
     <main className="phone">
       <header><h1>Dellivery</h1><p>{data.brand} order {data.awb}</p></header>
-      {(onCall || data.call === "ringing") && <Call id={id} brand={data.brand} onStart={() => setOnCall(true)} onEnd={(why) => { setOnCall(false); setProblem(why || ""); setData({ ...data, call: null }); load(); }} />}
+      {(onCall || data.call === "ringing") && <Call id={id} brand={data.brand} onStart={() => setOnCall(true)} onEnd={(why) => { setOnCall(false); setProblem(why || ""); setData((d) => ({ ...d, call: null })); load(); }} />}
       <Bubbles messages={messages} mine={(m) => m.sender === "customer"} />
       {sending && <p className="typing">Dellivery is typing…</p>}
       {problem && <p className="error" role="alert">{problem}</p>}

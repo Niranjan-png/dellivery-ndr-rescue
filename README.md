@@ -30,7 +30,7 @@ More: [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md)
 | Bonus | Pincode check; Hindi and Tamil script replies | Done |
 | Bonus | Voice call for customers who do not reply, in the browser | Done |
 
-The customer channel is a web chat. It is not connected to WhatsApp, the voice call is a browser call and not a phone call, and payment links come from the sandbox. The ops team starts each call; there is no ringtone.
+The customer channel is a web chat. It is not connected to WhatsApp, the voice call is a browser call and not a phone call, and payment links come from the sandbox. The ops team starts each call, and the customer's open chat page rings. The browser may keep the ringtone silent until the customer has tapped the page once.
 
 ## Results (26 December 2026)
 | Check | Result |

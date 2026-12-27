@@ -24,6 +24,7 @@ def test_login_is_required(site):
     for path in ("conversations", "metrics", "conversations/x", "conversations/x/shipment"):
         assert site.get("/api/ops/" + path, headers={"Authorization": "Bearer forged.token"}).status_code == 401
     assert site.post("/api/ops/login", json={"username": "ops", "password": "no"}).status_code == 401
+    assert site.post("/api/ops/login", json={"username": " ops ", "password": "pw"}).json()["user"] == "ops"
     assert auth.read_token("other", auth.make_token("s3", "ops")) is None
     assert site.post("/api/internal/tick").status_code == 404
 

@@ -22,7 +22,7 @@ export default function Login({ onSignIn }) {
       <form onSubmit={submit}>
         <h1>NDR rescue desk</h1>
         <p>See every customer we messaged after a failed delivery, and step in when they need a person.</p>
-        <label>User name<input autoFocus autoComplete="username" {...field("username")} /></label>
+        <label>User name<input autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} {...field("username")} /></label>
         <label>Password<input type="password" autoComplete="current-password" {...field("password")} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
